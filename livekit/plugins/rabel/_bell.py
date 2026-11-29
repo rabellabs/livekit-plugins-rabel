@@ -200,7 +200,8 @@ class BellConnection:
             )
 
     def _log_once(self, kind: str, line: str) -> None:
-        if kind not in self._logged:
+        kind = kind[:80]  # (L6) a bounded key, whatever the API sent
+        if kind not in self._logged and len(self._logged) < 64:
             self._logged.add(kind)
             logger.warning(line)
 
@@ -267,7 +268,8 @@ class BellConnection:
         """The wait before the next conversation, by the API's reopening rules; None: open no other."""
         if refusal is not None:
             status = refusal.get("status")
-            if status in _STOP_STATUSES:
+            # (L6) a status that is not an integer (a list, an object: a faulty API) is not a stop and never raises
+            if isinstance(status, int) and not isinstance(status, bool) and status in _STOP_STATUSES:
                 return None
             wait = _backoff(attempt)
             retry_after = refusal.get("retry_after_s")
@@ -291,7 +293,7 @@ class BellConnection:
     def _log_refusal(self, m: dict[str, Any]) -> None:
         status, err = m.get("status"), m.get("error")
         self._log_once(
-            f"refused:{status}:{err}",
+            f"refused:{str(status)[:32]}:{str(err)[:32]}",  # (L6) a bounded kind: a faulty API cannot add one line a message
             f"Bell: the Rabel API refused ({status} {err}: {m.get('message')}); "
             "the speech-to-text passes through unchanged",
         )
