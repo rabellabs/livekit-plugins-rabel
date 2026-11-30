@@ -191,8 +191,9 @@ reports your speech-to-text's model and provider as its own, so LiveKit's metric
   ready within 2 s of opening, it retries after 1, 2, 4, 8 and 16 s, then every 30 s. A 429 `key_at_once` or 529
   `out_of_capacity` retries the same way, or after the API's `retry_after_s` when that is longer (at most 300 s). A 400
   `bad_message`, 401 `bad_key`, 402 `no_seconds` or 404 `unknown_agent` ends Bell for that stream. When your speech-to-text
-  itself fails, LiveKit sees its error as it would without the plugin, once, and the plugin's stream retries it under
-  your session's `conn_options`; a `FallbackAdapter` around the plugin moves on as usual. Broken data from the
+  itself fails, LiveKit sees each error as it would without the plugin, once, and your speech-to-text's own stream
+  retries under your session's `conn_options`, keeping the audio it has queued; a `FallbackAdapter` around the plugin
+  moves on as usual. Broken data from the
   API is ignored. A guess that comes late, under `min_chance` or after its turn has ended is dropped. With no API key, or
   `enabled=False`, no connection is opened. A conversation that closes cleanly after a minute or more (the API closes
   one after an hour) is reopened at once; any other is reopened as when the API is down. The waits start again from 1 s
